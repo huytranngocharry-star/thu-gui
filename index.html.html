@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bức thư gửi Trâm</title>
+
+    <!-- Google Fonts hỗ trợ đầy đủ tiếng Việt mềm mại -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* Bảng màu Pastel theo yêu cầu */
+        :root {
+            --pink-light: #ffd1dc;
+            --pink-main: #ff9ebb;
+            --pink-deep: #e06c90;
+            --blue-light: #cde7ff;
+            --blue-main: #8ec5fc;
+            --cream-bg: #fffaf4;
+            --text-color: #54464b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fffaf4 0%, #fff0f5 35%, #eef7ff 70%, #fffaf4 100%);
+            background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Rung nhẹ khi nhập sai mật khẩu */
+        @keyframes shakeLock {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .shake-lock {
+            animation: shakeLock 0.42s ease-in-out;
+        }
+
+        /* Màn hình 0: Khóa mật khẩu */
+        .lock-screen {
+            transition: opacity 0.55s ease, transform 0.55s ease;
+        }
+
+        .lock-screen.hide {
+            opacity: 0;
+            transform: scale(0.95) translateY(-16px);
+            pointer-events: none;
+        }
+
+        /* Nền các icon dễ thương bay lơ lửng */
+        .floating-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .float-icon {
+            position: absolute;
+            opacity: 0.6;
+            animation: floatSlow 8s ease-in-out infinite;
+            user-select: none;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-20px) rotate(10deg);
+            }
+        }
+
+        /* Màn hình 1: Phong bì thư */
+        .envelope-wrapper {
+            transition: opacity 0.65s ease, transform 0.65s ease;
+        }
+
+        .envelope-wrapper.hide {
+            opacity: 0;
+            transform: scale(0.92) translateY(-24px);
+            pointer-events: none;
+        }
+
+        .envelope-card {
+            position: relative;
+            width: 310px;
+            height: 215px;
+            background: linear-gradient(160deg, var(--pink-light), var(--blue-light));
+            border-radius: 22px;
+            box-shadow: 0 20px 45px rgba(255, 158, 187, 0.3), 0 8px 20px rgba(142, 197, 252, 0.25);
+            cursor: pointer;
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+            perspective: 900px;
+        }
+
+        @media (min-width: 640px) {
+            .envelope-card {
+                width: 380px;
+                height: 250px;
+            }
+        }
+
+        .envelope-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 25px 50px rgba(255, 158, 187, 0.38), 0 10px 25px rgba(142, 197, 252, 0.3);
+        }
+
+        /* Nắp phong bì */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 55%;
+            background: linear-gradient(180deg, #ffe4ec 0%, var(--pink-light) 100%);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            border-top-left-radius: 22px;
+            border-top-right-radius: 22px;
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 3;
+            filter: drop-shadow(0 4px 6px rgba(255, 158, 187, 0.2));
+        }
+
+        .envelope-card.opening .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        /* Tờ thư bên trong hé mở */
+        .envelope-letter-peek {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 86%;
+            height: 76%;
+            background: var(--cream-bg);
+            border-radius: 14px;
+            z-index: 2;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 0;
+            border: 1.5px dashed var(--pink-light);
+        }
+
+        .envelope-card.opening .envelope-letter-peek {
+            transform: translateX(-50%) translateY(-56px);
+        }
+
+        /* Dấu sáp hình trái tim */
+        .heart-seal {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--pink-main), var(--pink-light));
+            border-radius: 50%;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(255, 158, 187, 0.5);
+            border: 3px solid var(--cream-bg);
+            transition: transform 0.35s ease, opacity 0.35s ease;
+            animation: sealPulse 2.4s infinite ease-in-out;
+        }
+
+        .envelope-card.opening .heart-seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.45);
+        }
+
+        @keyframes sealPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.09); }
+        }
+
+        /* Khung bọc nút bấm để chứa các vòng sóng nhịp tim (heartbeat ripple) */
+        .ripple-btn-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ripple-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 1;
+            border: 2.5px solid var(--pink-main);
+            opacity: 0;
+            animation: rippleExpand 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Sóng đợt 2 sáng hồng/xanh rõ hơn cho nút cuối thư */
+        .ripple-ring.intense {
+            border: 3px solid #ff7ca3;
+            box-shadow: 0 0 18px rgba(255, 158, 187, 0.75), 0 0 26px rgba(142, 197, 252, 0.65);
+            animation: rippleExpandIntense 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes rippleExpand {
+            0% {
+                transform: scale(1);
+                opacity: 0.75;
+            }
+            100% {
+                transform: scale(1.55);
+                opacity: 0;
+            }
+        }
+
+        @keyframes rippleExpandIntense {
+            0% {
+                transform: scale(1);
+                opacity: 0.92;
+            }
+            100% {
+                transform: scale(1.72);
+                opacity: 0;
+            }
+        }
+
+        /* Hiệu ứng nhịp đập nhẹ trên chính nút bấm */
+        .btn-beat {
+            animation: btnBeat 0.35s ease-out;
+        }
+
+        @keyframes btnBeat {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        /* Nút Mở thư */
+        .btn-pastel {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(135deg, var(--pink-main), #ffb6cc);
+            color: #ffffff;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            box-shadow: 0 8px 20px rgba(255, 158, 187, 0.42);
+        }
+
+        .btn-pastel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(255, 158, 187, 0.52);
+        }
+
+        .btn-pastel:active {
+            transform: translateY(0px) scale(0.97);
+        }
+
+        /* Màn hình 2: Bức thư */
+        .letter-container {
+            display: none;
+            opacity: 0;
+            transform: translateY(30px) scale(0.97);
+            transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+            width: 100%;
+        }
+
+        .letter-container.show {
+            display: block;
+        }
+
+        .letter-container.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .letter-paper {
+            background-color: var(--cream-bg);
+            background-image:
+                radial-gradient(var(--blue-light) 0.75px, transparent 0.75px),
+                linear-gradient(180deg, rgba(255, 209, 220, 0.16) 0%, rgba(255, 250, 244, 0) 20%, rgba(205, 231, 255, 0.16) 100%);
+            background-size: 24px 24px, 100% 100%;
+            box-shadow:
+                0 20px 60px rgba(255, 158, 187, 0.2),
+                0 8px 24px rgba(142, 197, 252, 0.16),
+                inset 0 0 0 1px rgba(255, 209, 220, 0.65);
+            position: relative;
+            transition: box-shadow 0.3s ease;
+        }
+
+        /* Hiệu ứng sóng viền bức thư theo nhịp tim (beat ~75–100 BPM) */
+        .letter-border-wave {
+            animation: letterBorderPulse 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes letterBorderPulse {
+            0% {
+                box-shadow:
+                    0 20px 60px rgba(255, 158, 187, 0.2),
+                    0 8px 24px rgba(142, 197, 252, 0.16),
+                    inset 0 0 0 1px rgba(255, 209, 220, 0.65),
+                    0 0 0 0 rgba(255, 158, 187, 0.55);
+            }
+            45% {
+                box-shadow:
+                    0 20px 60px rgba(255, 158, 187, 0.35),
+                    0 8px 28px rgba(142, 197, 252, 0.28),
+                    inset 0 0 0 2px rgba(255, 158, 187, 0.9),
+                    0 0 0 10px rgba(255, 158, 187, 0.2);
+            }
+            100% {
+                box-shadow:
+                    0 20px 60px rgba(255, 158, 187, 0.2),
+                    0 8px 24px rgba(142, 197, 252, 0.16),
+                    inset 0 0 0 1px rgba(255, 209, 220, 0.65),
+                    0 0 0 22px rgba(142, 197, 252, 0);
+            }
+        }
+
+        /* Nút bấm cuối thư: "Gửi cho Huy một cơ hội nữa" */
+        .btn-chance {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(135deg, var(--blue-light), var(--pink-light));
+            color: var(--text-color);
+            border: 2px solid #ffffff;
+            box-shadow: 0 8px 22px rgba(142, 197, 252, 0.35);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .btn-chance:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 12px 26px rgba(255, 158, 187, 0.38);
+        }
+
+        .btn-chance:active {
+            transform: scale(0.96);
+        }
+
+        /* Hiệu ứng pháo hoa trái tim & ngôi sao bay lên */
+        .burst-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 60;
+            animation: flyBurst 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            user-select: none;
+        }
+
+        @keyframes flyBurst {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(0.5) rotate(0deg);
+            }
+            65% {
+                opacity: 0.95;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(var(--rot));
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6">
+
+    <!-- Nền các icon dễ thương bay lơ lửng -->
+    <div class="floating-bg" id="floatingBg" aria-hidden="true"></div>
+
+    <main class="relative z-10 w-full max-w-2xl flex flex-col items-center justify-center">
+
+        <!-- Màn hình 0: Trang mật khẩu -->
+        <section id="lockSection" class="lock-screen w-full max-w-md bg-white/85 backdrop-blur-md rounded-3xl p-7 sm:p-9 border border-[#ffd1dc] shadow-[0_20px_50px_rgba(255,158,187,0.22)] text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#ffd1dc] to-[#cde7ff] flex items-center justify-center text-3xl shadow-sm">
+                🔐
+            </div>
+            <h2 class="font-script text-4xl text-[#e06c90] font-bold mb-1">Mở khóa bức thư</h2>
+            <p class="text-sm text-[#6d5b61] mb-6">Nhập mật khẩu để đọc thư nhé</p>
+
+            <div class="relative mb-3">
+                <input
+                    id="passInput"
+                    type="password"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    placeholder="Nhập mật khẩu..."
+                    class="w-full px-4 py-3.5 pr-12 rounded-2xl bg-[#fffaf4] border-2 border-[#ffd1dc] focus:border-[#ff9ebb] focus:outline-none text-center text-lg tracking-widest text-[#54464b]"
+                />
+                <button
+                    id="togglePassBtn"
+                    type="button"
+                    aria-label="Hiện hoặc ẩn mật khẩu"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-lg px-2 py-1 text-[#8b777e] hover:text-[#e06c90] cursor-pointer"
+                >
+                    👁️
+                </button>
+            </div>
+
+            <p id="passError" class="text-xs font-semibold text-[#d64572] min-h-[20px] mb-3 opacity-0 transition-opacity">
+                Mật khẩu chưa đúng rồi, thử lại nhé!
+            </p>
+
+            <button
+                id="unlockBtn"
+                type="button"
+                class="btn-pastel w-full py-3.5 rounded-2xl font-semibold text-base tracking-wide cursor-pointer"
+            >
+                Mở khóa 💗
+            </button>
+        </section>
+
+        <!-- Màn hình 1: Phong bì thư tương tác -->
+        <section id="envelopeSection" class="envelope-wrapper hidden flex-col items-center text-center py-8">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 backdrop-blur-sm border border-[#ffd1dc] text-[#e06c90] text-sm font-medium mb-6 shadow-sm">
+                <span>☁️</span>
+                <span>Có một lá thư nhỏ dành cho Trâm</span>
+                <span>✨</span>
+            </div>
+
+            <div id="envelopeCard" class="envelope-card" role="button" tabindex="0" aria-label="Bấm để mở thư">
+                <div class="envelope-flap"></div>
+                <div class="envelope-letter-peek">
+                    <span class="font-script text-2xl sm:text-3xl text-[#e06c90]">Gửi Trâm...</span>
+                </div>
+                <div class="heart-seal" aria-hidden="true">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+                <div class="absolute bottom-3 left-4 text-base opacity-80">🌸</div>
+                <div class="absolute bottom-3 right-4 text-base opacity-80">🎀</div>
+            </div>
+
+            <div id="openBtnWrap" class="ripple-btn-wrap mt-9">
+                <button id="openBtn" type="button" class="btn-pastel px-8 py-3 rounded-full font-semibold text-base tracking-wide flex items-center gap-2 cursor-pointer">
+                    <span>Mở thư</span>
+                    <span>💌</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Màn hình 2: Nội dung bức thư -->
+        <section id="letterSection" class="letter-container my-6 sm:my-10">
+            <article class="letter-paper rounded-3xl p-6 sm:p-10 md:p-12 overflow-hidden">
+
+                <!-- Trang trí đầu thư -->
+                <div class="flex items-center justify-between mb-6 text-xl opacity-85">
+                    <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-[#eef7ff] text-[#5ea1d8] border border-[#cde7ff]">
+                        <span>☁️</span>
+                        <span>Thư nhỏ từ Huy</span>
+                    </span>
+                    <div class="flex gap-1.5">
+                        <span>🌸</span>
+                        <span>💙</span>
+                        <span>🎀</span>
+                    </div>
+                </div>
+
+                <!-- Lời chào -->
+                <header class="mb-6">
+                    <h1 class="font-script text-4xl sm:text-5xl text-[#e06c90] font-bold">
+                        Gửi Trâm,
+                    </h1>
+                </header>
+
+                <!-- Nội dung bức thư (giữ chính xác từng chữ) -->
+                <div class="space-y-5 text-[15.5px] sm:text-[17px] leading-[1.9] text-[#54464b] font-medium text-justify sm:text-left">
+                    <p>
+                        Huy biết Huy làm Trâm tổn thương. Đôi khi bên ngoài Trâm vẫn tỏ ra bình thường, vẫn cười nói hay làm tốt mọi việc như chưa từng có chuyện gì, nhưng thực ra trong lòng vẫn còn những góc rất dễ chạnh lòng mỗi khi ở một mình. Trâm là người suy nghĩ khá nhiều, bề ngoài có thể tỏ ra cứng cỏi hoặc giữ khoảng cách, nhưng thật ra lại rất trân trọng sự chân thành và chỉ thật sự mở lòng với những ai mình cảm thấy an toàn.
+                    </p>
+
+                    <p>
+                        Huy đã mất một khoảng thời gian để thật sự ngồi xuống, bình tĩnh lại và suy nghĩ về mọi chuyện vừa qua giữa hai đứa. Trước tiên, Huy muốn gửi đến Trâm một lời xin lỗi thật lòng.
+                    </p>
+
+                    <p>
+                        Huy xin lỗi vì những thiếu sót của mình, vì đã có những lúc chưa đủ tinh tế để lắng nghe và thấu hiểu cảm xúc của Trâm. Khi mọi chuyện xảy ra, Huy đã quá để cái tôi và sự nóng vội lấn át, thay vì chọn cách nhẹ nhàng hơn để cùng Trâm giải quyết vấn đề. Nhìn lại quãng thời gian qua, Huy nhận ra điều khiến mình buồn nhất không phải là việc hai đứa rời xa nhau, mà là cảm giác đã làm người mình thương tổn thương và thất vọng.
+                    </p>
+
+                    <p>
+                        Sau tất cả, Huy vẫn luôn trân trọng những kỷ niệm và khoảng thời gian hai đứa đã có bên nhau. Huy không viết bức thư này để hối thúc hay tạo thêm áp lực cho Trâm, càng không mong Trâm phải quên đi mọi chuyện ngay lập tức. Huy chỉ muốn Trâm biết rằng, tình cảm Huy dành cho Trâm vẫn luôn nghiêm túc, và Huy thật sự muốn sửa chữa những lỗi lầm của mình bằng hành động chứ không chỉ là lời nói suông.
+                    </p>
+
+                    <p>
+                        Nếu trong lòng Trâm vẫn còn dù chỉ một chút muốn cho cả hai một cơ hội nữa, Huy rất mong chúng ta có thể gặp nhau nói chuyện một cách thẳng thắn và nhẹ nhàng. Dù quyết định của Trâm có là gì, Huy vẫn luôn tôn trọng và mong Trâm luôn bình an, vui vẻ.
+                    </p>
+                </div>
+
+                <!-- Chữ ký -->
+                <footer class="mt-8 sm:mt-10 pt-4 flex flex-col items-end">
+                    <p class="font-script text-3xl sm:text-4xl text-[#e06c90] leading-tight">
+                        Nhớ Trâm,
+                    </p>
+                    <p class="font-script text-4xl sm:text-5xl text-[#6bb0e8] font-bold mt-1 pr-2">
+                        Huy
+                    </p>
+                </footer>
+
+                <!-- Khu vực nút bấm cuối thư -->
+                <div class="mt-9 pt-6 border-t border-dashed border-[#cde7ff] flex flex-col items-center gap-4 text-center">
+                    <div id="chanceBtnWrap" class="ripple-btn-wrap">
+                        <button id="chanceBtn" type="button" class="btn-chance px-8 py-3.5 rounded-full font-semibold text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+                            <span>Gửi cho Huy một cơ hội nữa</span>
+                            <span class="text-lg">🤍</span>
+                        </button>
+                    </div>
+                    <p id="thankMessage" class="text-xs sm:text-sm text-[#e06c90] font-semibold min-h-[40px] opacity-0 transition-opacity duration-500 leading-relaxed">
+                        Cảm ơn Trâm đã đọc hết bức thư này!<br>
+                        Cảm ơn đã cho huy thêm một cơ hội...
+                    </p>
+                </div>
+
+            </article>
+        </section>
+
+    </main>
+
+    <script>
+        // 1. Tạo các icon dễ thương bay lơ lửng ở nền
+        function createFloatingBackground() {
+            const container = document.getElementById('floatingBg');
+            const icons = ['💗', '💙', '☁️', '✨', '🌸', '⭐', '🎀', '🤍'];
+            const count = 22;
+
+            for (let i = 0; i < count; i++) {
+                const span = document.createElement('span');
+                span.className = 'float-icon';
+                span.textContent = icons[i % icons.length];
+
+                span.style.left = `${Math.random() * 96}vw`;
+                span.style.top = `${Math.random() * 94}vh`;
+                span.style.fontSize = `${16 + Math.random() * 14}px`;
+                span.style.animationDuration = `${6 + Math.random() * 6}s`;
+                span.style.animationDelay = `${Math.random() * 4}s`;
+
+                container.appendChild(span);
+            }
+        }
+
+        // 2. Bộ tạo hiệu ứng sóng nhịp tim (heartbeat ripple) dùng setTimeout nối tiếp & cờ hủy runId
+        function createRippleRing(wrapper, btn, intense) {
+            const ring = document.createElement('span');
+            ring.className = intense ? 'ripple-ring intense' : 'ripple-ring';
+            wrapper.appendChild(ring);
+
+            // Tạo nhịp đập nhẹ cho nút bấm
+            btn.classList.remove('btn-beat');
+            void btn.offsetWidth;
+            btn.classList.add('btn-beat');
+
+            setTimeout(() => {
+                ring.remove();
+            }, 950);
+        }
+
+        // Bộ chạy sóng cho nút 1 ("Mở thư"): 5 nhịp ở 680ms/nhịp, nghỉ 3 giây, lặp lại
+        // Xen kẽ với sóng cho biểu tượng phong bì thư bên ngoài (#envelopeCard)
+        let openWaveRunId = 0;
+        let openWaveTimer = null;
+
+        function pulseEnvelopeCard() {
+            const card = document.getElementById('envelopeCard');
+            if (!card || card.classList.contains('opening')) return;
+            card.classList.remove('letter-border-wave');
+            void card.offsetWidth;
+            card.classList.add('letter-border-wave');
+        }
+
+        function startOpenBtnWave() {
+            stopOpenBtnWave();
+            const currentRun = ++openWaveRunId;
+            const wrapper = document.getElementById('openBtnWrap');
+            const btn = document.getElementById('openBtn');
+
+            function runTargetBurst(target, beatIndex) {
+                if (currentRun !== openWaveRunId) return;
+
+                if (beatIndex < 5) {
+                    if (target === 'btn') {
+                        createRippleRing(wrapper, btn, false);
+                    } else {
+                        pulseEnvelopeCard();
+                    }
+                    openWaveTimer = setTimeout(() => runTargetBurst(target, beatIndex + 1), 680);
+                } else if (target === 'btn') {
+                    // Nghỉ 1800ms rồi chuyển sang sóng cho phong bì thư bên ngoài
+                    openWaveTimer = setTimeout(() => runTargetBurst('envelope', 0), 1800);
+                } else {
+                    // Nghỉ 3000ms rồi quay lại sóng cho nút Mở thư
+                    openWaveTimer = setTimeout(() => runTargetBurst('btn', 0), 3000);
+                }
+            }
+
+            runTargetBurst('btn', 0);
+        }
+
+        function stopOpenBtnWave() {
+            openWaveRunId++;
+            if (openWaveTimer) {
+                clearTimeout(openWaveTimer);
+                openWaveTimer = null;
+            }
+        }
+
+        // Bộ chạy sóng cho nút 2 ("Gửi cho Huy một cơ hội nữa"): luân phiên 2 đợt
+        // Xen giữa các đợt nghỉ 3 giây là 2 nhịp sóng cho viền bức thư (~75–100 BPM)
+        let chanceWaveRunId = 0;
+        let chanceWaveTimer = null;
+
+        function pulseLetterBorder() {
+            const paper = document.querySelector('.letter-paper');
+            if (!paper) return;
+            paper.classList.remove('letter-border-wave');
+            void paper.offsetWidth;
+            paper.classList.add('letter-border-wave');
+        }
+
+        function startChanceBtnWave() {
+            stopChanceBtnWave();
+            const currentRun = ++chanceWaveRunId;
+            const wrapper = document.getElementById('chanceBtnWrap');
+            const btn = document.getElementById('chanceBtn');
+
+            // Đợt 1: 5 nhịp ~75-100 BPM (680ms), nghỉ 3s (có 2 nhịp sóng viền thư)
+            // Đợt 2: 5 nhịp ~95-125 BPM (545ms) sáng rõ hơn, nghỉ 3s (có 2 nhịp sóng viền thư)
+            function runBurst(phase, beatIndex) {
+                if (currentRun !== chanceWaveRunId) return;
+
+                const isIntense = phase === 2;
+                const intervalMs = isIntense ? 545 : 680;
+
+                if (beatIndex < 5) {
+                    createRippleRing(wrapper, btn, isIntense);
+                    chanceWaveTimer = setTimeout(() => runBurst(phase, beatIndex + 1), intervalMs);
+                } else {
+                    const nextPhase = phase === 1 ? 2 : 1;
+                    // Trong khoảng nghỉ 3000ms: chạy 2 nhịp sóng cho viền bức thư ở ~680ms/nhịp
+                    chanceWaveTimer = setTimeout(() => {
+                        if (currentRun !== chanceWaveRunId) return;
+                        pulseLetterBorder();
+                        chanceWaveTimer = setTimeout(() => {
+                            if (currentRun !== chanceWaveRunId) return;
+                            pulseLetterBorder();
+                            chanceWaveTimer = setTimeout(() => runBurst(nextPhase, 0), 1520);
+                        }, 680);
+                    }, 800);
+                }
+            }
+
+            runBurst(1, 0);
+        }
+
+        function stopChanceBtnWave() {
+            chanceWaveRunId++;
+            if (chanceWaveTimer) {
+                clearTimeout(chanceWaveTimer);
+                chanceWaveTimer = null;
+            }
+        }
+
+        // 3. Xử lý mở phong bì thư mượt mà
+        const envelopeSection = document.getElementById('envelopeSection');
+        const envelopeCard = document.getElementById('envelopeCard');
+        const openBtn = document.getElementById('openBtn');
+        const letterSection = document.getElementById('letterSection');
+
+        function openLetter() {
+            if (envelopeCard.classList.contains('opening')) return;
+
+            stopOpenBtnWave();
+            envelopeCard.classList.add('opening');
+            openBtn.style.opacity = '0';
+            openBtn.style.pointerEvents = 'none';
+
+            setTimeout(() => {
+                envelopeSection.classList.add('hide');
+                setTimeout(() => {
+                    envelopeSection.style.display = 'none';
+                    letterSection.classList.add('show');
+                    requestAnimationFrame(() => {
+                        letterSection.classList.add('visible');
+                        // Bắt đầu hiệu ứng sóng luân phiên cho nút cuối thư
+                        startChanceBtnWave();
+                    });
+                }, 420);
+            }, 680);
+        }
+
+        openBtn.addEventListener('click', openLetter);
+        envelopeCard.addEventListener('click', openLetter);
+        envelopeCard.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openLetter();
+            }
+        });
+
+        // 4. Hiệu ứng pháo hoa trái tim & ngôi sao khi bấm "Gửi cho Huy một cơ hội nữa"
+        const chanceBtn = document.getElementById('chanceBtn');
+        const thankMessage = document.getElementById('thankMessage');
+
+        function spawnBurst(originX, originY, count) {
+            const particles = ['💗', '💖', '💙', '⭐', '✨', '🌸', '🤍', '🎀'];
+
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.className = 'burst-particle';
+                el.textContent = particles[Math.floor(Math.random() * particles.length)];
+
+                const dx = (Math.random() - 0.5) * (window.innerWidth * 0.7);
+                const dy = -(120 + Math.random() * (window.innerHeight * 0.55));
+                const rot = (Math.random() - 0.5) * 200;
+                const size = 18 + Math.random() * 14;
+
+                el.style.left = `${originX}px`;
+                el.style.top = `${originY}px`;
+                el.style.fontSize = `${size}px`;
+                el.style.setProperty('--dx', `${dx}px`);
+                el.style.setProperty('--dy', `${dy}px`);
+                el.style.setProperty('--rot', `${rot}deg`);
+                el.style.animationDuration = `${1.3 + Math.random() * 0.9}s`;
+
+                document.body.appendChild(el);
+
+                setTimeout(() => {
+                    el.remove();
+                }, 2300);
+            }
+        }
+
+        chanceBtn.addEventListener('click', () => {
+            const rect = chanceBtn.getBoundingClientRect();
+            const originX = rect.left + rect.width / 2;
+            const originY = rect.top + rect.height / 2;
+
+            stopChanceBtnWave();
+            spawnBurst(originX, originY, 24);
+
+            setTimeout(() => {
+                spawnBurst(window.innerWidth * 0.25, window.innerHeight * 0.65, 14);
+                spawnBurst(window.innerWidth * 0.75, window.innerHeight * 0.65, 14);
+            }, 220);
+
+            chanceBtnWrap.style.display = 'none';
+            thankMessage.style.opacity = '1';
+        });
+
+        // Xử lý trang mật khẩu (31012011)
+        const lockSection = document.getElementById('lockSection');
+        const passInput = document.getElementById('passInput');
+        const togglePassBtn = document.getElementById('togglePassBtn');
+        const unlockBtn = document.getElementById('unlockBtn');
+        const passError = document.getElementById('passError');
+
+        function handleUnlock() {
+            const val = passInput.value.trim();
+            if (val === '31012011') {
+                passError.style.opacity = '0';
+                lockSection.classList.add('hide');
+                setTimeout(() => {
+                    lockSection.style.display = 'none';
+                    envelopeSection.classList.remove('hidden');
+                    envelopeSection.classList.add('flex');
+                    startOpenBtnWave();
+                }, 420);
+            } else {
+                passError.style.opacity = '1';
+                lockSection.classList.remove('shake-lock');
+                void lockSection.offsetWidth;
+                lockSection.classList.add('shake-lock');
+            }
+        }
+
+        togglePassBtn.addEventListener('click', () => {
+            const isPass = passInput.type === 'password';
+            passInput.type = isPass ? 'text' : 'password';
+            togglePassBtn.textContent = isPass ? '🙈' : '👁️';
+        });
+
+        unlockBtn.addEventListener('click', handleUnlock);
+        passInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleUnlock();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            createFloatingBackground();
+        });
+    </script>
+</body>
+</html>
